@@ -1,77 +1,39 @@
-name: build
+name: Build‑simple
 on:
-push:
-branches:
-- '**'
-pull_request:
-workflow_dispatch:
+  push:
+    branches: [ main ]
+  push:
+    tags: ['v*']
+  workflow_dispatch:
 permissions:
-contents: read
-jobs:
-build:
-runs-on: ubuntu-latest
-strategy:
-fail-fast: false
-matrix:
-include:
-- goos: linux
-goarch: amd64
-- goos: linux
-goarch: arm64
-- goos: linux
-goarch: arm
-goarm: '7'
-- goos: linux
-goarch: mipsle
-gomips: softfloat
-- goos: windows
-goarch: amd64
-- goos: darwin
-goarch: amd64
-- goos: darwin
-goarch: arm64
-- goos: freebsd
-goarch: amd64
-steps:
-- name: Checkout
-uses: actions/checkout@v4
-- name: Set up Go
-uses: actions/setup-go@v5
-with:
-go-version-file: 'go.mod'
-cache: true
-- name: Build
+  contents: write
 env:
-GOOS: ${{ matrix.goos }}
-GOARCH: ${{ matrix.goarch }}
-GOARM: ${{ matrix.goarm }}
-GOMIPS: ${{ matrix.gomips }}
-CGO_ENABLED: '0'
-run: |
-set -euo pipefail
-out="dist/iptv"
-if [ "${GOOS}" = "windows" ]; then
-out="${out}.exe"
-fi
-go build -trimpath -ldflags "-s -w" -o "${out}" ./cmd/iptv
-- name: Package
-run: |
-set -euo pipefail
-name="iptv_${GOOS}_${GOARCH}"
-if [ -n "${GOARM:-}" ]; then name="${name}v${GOARM}"; fi
-if [ -n "${GOMIPS:-}" ]; then name="${name}_${GOMIPS}"; fi
-mkdir -p "package/${name}"
-cp -r dist/. "package/${name}/"
-cp config.yml "package/${name}/"
-cp -r logos "package/${name}/"
-if [ "${GOOS}" = "windows" ]; then
-(cd package && zip -r "${name}.zip" "${name}")
-else
-tar -czf "package/${name}.tar.gz" -C package "${name}"
-fi
-- name: Upload artifact
-uses: actions/upload-artifact@v4
-with:
-name: iptv_${{ matrix.goos }}_${{ matrix.goarch }}${{ matrix.goarm && format('v{0}', matrix.goarm) || '' }}${{ matrix.gomips && format('_{0}', matrix.gomips) || '' }}
-path: package/*
-if-no-files-found: error
+  GO_VERSION: "1.23"
+  BIN_NAME: "iptv‑tool"
+jobs:
+  build:
+    runs‑on: ubuntu‑latest
+    strategy:
+      fail‑fast: false
+      matrix:
+        goarch: [amd64,arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup‑go@v5
+        with:
+          go‑version: ${{ env.GO_VERSION }}
+          cache: true
+      - run: go mod tidy
+      - run: |
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}‑linux‑${{ matrix.goarch }} .
+      - uses: actions/upload‑artifact@v4
+        with:
+          name: ${{ env.BIN_NAME }}‑linux‑${{ matrix.goarch }}
+          path: ${{ env.BIN_NAME }}‑linux‑${{ matrix.goarch }}
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action‑gh‑release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ${{ env.BIN_NAME }}‑linux‑${{ matrix.goarch }}
