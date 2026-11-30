@@ -4,8 +4,6 @@ import (
 	"context"
 	"iptv/cmd/iptv/cmds"
 	"iptv/internal/pkg/logging"
-	"iptv/internal/pkg/util"
-	"path"
 
 	"github.com/spf13/cobra"
 	"go.uber.org/zap"
@@ -13,19 +11,10 @@ import (
 )
 
 func init() {
-	currPath, err := util.GetCurrentAbPathByExecutable()
-	if err != nil {
-		panic(err)
-	}
-	logFile := path.Join(currPath, "iptv.log")
-
-	// 初始化日志
-	err = logging.InitLogger(&logging.LogConfig{
-		Level:      zapcore.InfoLevel,
-		FileName:   logFile,
-		MaxSize:    30,
-		MaxBackups: 3,
-		IsStdout:   true,
+	// 初始化日志，仅输出到控制台
+	err := logging.InitLogger(&logging.LogConfig{
+		Level:    zapcore.InfoLevel,
+		IsStdout: true,
 	})
 	if err != nil {
 		panic(err)

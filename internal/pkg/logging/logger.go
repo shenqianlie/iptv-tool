@@ -49,16 +49,19 @@ func getEncoder() zapcore.Encoder {
 
 // getLogWriter 负责日志写入的位置
 func getLogWriter(filename string, maxsize, maxBackup, maxAge int, isStdout bool) zapcore.WriteSyncer {
-	lumberJackLogger := &lumberjack.Logger{
-		Filename:   filename,  // 文件位置
-		MaxSize:    maxsize,   // 进行切割之前,日志文件的最大大小(MB为单位)
-		MaxAge:     maxAge,    // 保留旧文件的最大天数
-		MaxBackups: maxBackup, // 保留旧文件的最大个数
-		Compress:   true,      // 是否压缩/归档旧文件
+	var writers []zapcore.WriteSyncer
+	if filename != "" {
+		lumberJackLogger := &lumberjack.Logger{
+			Filename:   filename,  // 文件位置
+			MaxSize:    maxsize,   // 进行切割之前,日志文件的最大大小(MB为单位)
+			MaxAge:     maxAge,    // 保留旧文件的最大天数
+			MaxBackups: maxBackup, // 保留旧文件的最大个数
+			Compress:   true,      // 是否压缩/归档旧文件
+		}
+		writers = append(writers, zapcore.AddSync(lumberJackLogger))
 	}
 	if isStdout {
-		return zapcore.NewMultiWriteSyncer(zapcore.AddSync(lumberJackLogger), zapcore.AddSync(os.Stdout))
-	} else {
-		return zapcore.AddSync(lumberJackLogger)
+		writers = append(writers, zapcore.AddSync(os.Stdout))
 	}
+	return zapcore.NewMultiWriteSyncer(writers...)
 }
