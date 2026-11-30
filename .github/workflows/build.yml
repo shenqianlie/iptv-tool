@@ -11,11 +11,6 @@ on:
 permissions:
   contents: write
 
-env:
-  GO_VERSION: "1.23"
-  BIN_NAME: "iptv-tool"
-  PKG_NAME: "iptv-tool"
-
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -30,7 +25,7 @@ jobs:
       - name: Setup Golang
         uses: actions/setup-go@v5
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: "1.23"
           cache: true
 
       - name: Go mod tidy
@@ -43,21 +38,20 @@ jobs:
           if [ "${{ matrix.goarch }}" = "arm" ]; then
             export GOARM=7
           fi
-          CGO_ENABLED=0 go build -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
+          CGO_ENABLED=0 go build -o iptv-tool-linux-${{ matrix.goarch }} ./cmd/iptv
 
       - name: Build ipk package
         run: |
-          BIN=${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
-          ARCH=${{ matrix.goarch }}
+          BIN=iptv-tool-linux-${{ matrix.goarch }}
           VERSION=${{ github.ref_name#v }}
-          PKG_ARCH=${ARCH}
+          PKG_ARCH=${{ matrix.goarch }}
 
           mkdir -p ipk/data/usr/bin
           mkdir -p ipk/CONTROL
-          cp ${BIN} ipk/data/usr/bin/${PKG_NAME}
+          cp "${BIN}" ipk/data/usr/bin/iptv-tool
 
           cat > ipk/CONTROL/control <<EOF
-Package: ${PKG_NAME}
+Package: iptv-tool
 Version: ${VERSION}
 Architecture: ${PKG_ARCH}
 Section: net
@@ -70,15 +64,15 @@ EOF
           tar -czf control.tar.gz CONTROL
           tar -czf data.tar.gz data
           echo "2.0" > debian-binary
-          tar -czf ../${PKG_NAME}_${VERSION}_${PKG_ARCH}.ipk debian-binary control.tar.gz data.tar.gz
+          tar -czf ../iptv-tool_${VERSION}_${PKG_ARCH}.ipk debian-binary control.tar.gz data.tar.gz
           cd ..
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.BIN_NAME }}-${{ matrix.goarch }}
+          name: iptv-tool-${{ matrix.goarch }}
           path: |
-            ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+            iptv-tool-linux-${{ matrix.goarch }}
             iptv-tool_*.ipk
 
   release:
