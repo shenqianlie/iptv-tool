@@ -3,7 +3,7 @@ name: Build iptv-tool
 on:
   push:
     branches: [ main ]
-    tags: [ 'v*' ]
+  tags: [ 'v*' ]
   workflow_dispatch:
 
 permissions:
@@ -12,6 +12,7 @@ permissions:
 env:
   GO_VERSION: "1.23"
   BIN_NAME: "iptv-tool"
+  PKG_NAME: "iptv-tool"
 
 jobs:
   build:
@@ -24,6 +25,9 @@ jobs:
       - name: Checkout source code
         uses: actions/checkout@v4
 
+      - name: Install upx
+        run: sudo apt update && sudo apt install -y upx
+
       - name: Setup Golang
         uses: actions/setup-go@v5
         with:
@@ -35,14 +39,54 @@ jobs:
 
       - name: Compile static binary
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} GOARM=7 \
+          if [ "${{ matrix.goarch }}" = "arm" ]; then
+            export GOARM=7
+          fi
+          CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} \
           go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
+
+      - name: UPX compress
+        run: |
+          upx --best --lzma ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+
+      - name: Build ipk package
+        run: |
+          BIN=${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+          ARCH=${{ matrix.goarch }}
+          VERSION=${{ github.ref_name#v }}
+
+          # 目录结构
+          mkdir -p ipk/data/usr/bin
+          mkdir -p ipk/CONTROL
+
+          cp ${BIN} ipk/data/usr/bin/${PKG_NAME}
+
+          # control 文件
+          cat > ipk/CONTROL/control <<EOF
+Package: ${PKG_NAME}
+Version: ${VERSION}
+Architecture: ${ARCH}
+Section: net
+Priority: optional
+Maintainer: build
+Description: iptv-tool
+EOF
+
+          # 打包 ipk
+          cd ipk
+          tar -czf control.tar.gz CONTROL
+          tar -czf data.tar.gz data
+          echo "2.0" > debian-binary
+          tar -czf ../${PKG_NAME}_${VERSION}_${ARCH}.ipk debian-binary control.tar.gz data.tar.gz
+          cd ..
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.BIN_NAME }}-${{ matrix.goarch }}
-          path: ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+          path: |
+            ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+            iptv-tool_*.ipk
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
