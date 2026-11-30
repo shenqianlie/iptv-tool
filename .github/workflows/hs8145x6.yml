@@ -42,8 +42,17 @@ jobs:
       - name: Compile binary for HS8145X6 (ARMv7 A9)
         run: |
           CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 \
-          go build -ldflags "-s -w" -o ${{ env.BIN_NAME }} ./cmd/iptv
-          ls -l
+          go build -ldflags "-s -w" -trimpath -o ${{ env.BIN_NAME }} ./cmd/iptv
+          echo "Stripped binary size:"
+          ls -lh ${{ env.BIN_NAME }}
+
+      - name: Compress binary with UPX
+        run: |
+          curl -sL https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.xz -o /tmp/upx.tar.xz
+          tar -xf /tmp/upx.tar.xz -C /tmp
+          /tmp/upx-4.2.4-amd64_linux/upx --best --lzma ${{ env.BIN_NAME }}
+          echo "Compressed binary size:"
+          ls -lh ${{ env.BIN_NAME }}
 
       - name: Determine tag
         id: gettag

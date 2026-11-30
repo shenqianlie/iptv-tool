@@ -36,7 +36,14 @@ jobs:
       - name: Compile static binary
         run: |
           CGO_ENABLED=0 GOOS=linux GOARCH=${{ matrix.goarch }} GOARM=7 \
-          go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
+          go build -ldflags "-s -w" -trimpath -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
+
+      - name: Compress binary with UPX
+        run: |
+          curl -sL https://github.com/upx/upx/releases/download/v4.2.4/upx-4.2.4-amd64_linux.tar.xz -o /tmp/upx.tar.xz
+          tar -xf /tmp/upx.tar.xz -C /tmp
+          /tmp/upx-4.2.4-amd64_linux/upx --best --lzma ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
+          ls -lh ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
