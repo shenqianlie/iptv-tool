@@ -40,10 +40,14 @@ jobs:
         run: |
           export GOOS=linux
           export GOARCH=${{ matrix.goarch }}
+          export GODEBUG=softfloat=0
           if [ "${{ matrix.goarch }}" = "arm" ]; then
             export GOARM=7
           fi
-          CGO_ENABLED=0 go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
+          if [ "${{ matrix.goarch }}" = "amd64" ]; then
+            export GOAMD64=v1
+          fi
+          CGO_ENABLED=0 go build -o ${{ env.BIN_NAME }}-linux-${{ matrix.goarch }} ./cmd/iptv
 
       - name: Build ipk package
         run: |
