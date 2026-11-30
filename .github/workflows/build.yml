@@ -50,7 +50,6 @@ jobs:
           BIN=${{ env.BIN_NAME }}-linux-${{ matrix.goarch }}
           ARCH=${{ matrix.goarch }}
           VERSION=${{ github.ref_name#v }}
-          # OpenWrt 安装不匹配时，改成 armv7 / arm_cortex-a9_vfpv3
           PKG_ARCH=${ARCH}
 
           mkdir -p ipk/data/usr/bin
