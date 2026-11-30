@@ -2,15 +2,18 @@ package cmds
 
 import (
 	"iptv/internal/app/config"
+	"iptv/internal/pkg/logging"
 	"iptv/internal/pkg/util"
 	"os"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
+	"go.uber.org/zap/zapcore"
 )
 
 var (
 	cfgFile string
+	logDir  string
 
 	conf *config.Config
 )
@@ -34,23 +37,39 @@ func NewRootCLI() *cobra.Command {
 	rootCmd.AddCommand(NewChannelCLI())
 	rootCmd.AddCommand(NewServeCLI())
 	rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "YAML配置文件的路径")
+	rootCmd.PersistentFlags().StringVar(&logDir, "log-dir", "", "iptv.log的保存目录，缺省为程序所在目录，目录不存在时自动创建")
 
 	return rootCmd
 }
 
-// initConfig 初始化配置文件
+// initConfig 初始化配置
 func initConfig() {
-	var err error
-	var fPath string
+	currPath, err := util.GetCurrentAbPathByExecutable()
+	cobra.CheckErr(err)
 
+	if logDir == "" {
+		logDir = currPath
+	}
+	if err = os.MkdirAll(logDir, 0755); err != nil {
+		cobra.CheckErr(err)
+	}
+
+	// 初始化日志
+	err = logging.InitLogger(&logging.LogConfig{
+		Level:      zapcore.InfoLevel,
+		FileName:   filepath.Join(logDir, "iptv.log"),
+		MaxSize:    30,
+		MaxBackups: 3,
+		IsStdout:   true,
+	})
+	cobra.CheckErr(err)
+
+	var fPath string
 	if cfgFile != "" {
 		// 使用命令参数中的配置文件
 		fPath = cfgFile
 	} else {
-		cfgHome, err := util.GetCurrentAbPathByExecutable()
-		cobra.CheckErr(err)
-
-		fPath = filepath.Join(cfgHome, "config.yml")
+		fPath = filepath.Join(currPath, "config.yml")
 
 		// 写入缺省配置文件
 		if _, err = os.Stat(fPath); os.IsNotExist(err) {

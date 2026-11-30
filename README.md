@@ -17,7 +17,9 @@ IPTV工具，功能列表如下：
 
 ## 使用介绍
 
-将config.yml配置文件与工具放在一起，然后运行工具即可，具体运行命令如下：
+将config.yml配置文件与工具放在一起，然后运行工具即可。可通过全局参数`--log-dir`指定`iptv.log`的保存目录，例如`./iptv serve --log-dir /var/log/iptv`；不指定时保存到程序所在目录，目录不存在时会自动创建。
+
+具体运行命令如下：
 
 * 根据某次抓包获取的Authenticator反向破解key
 
