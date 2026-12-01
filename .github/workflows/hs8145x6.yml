@@ -1,4 +1,4 @@
-name: Build hs8145x6
+name: Build hs8145x6-stripped
 
 on:
   push:
