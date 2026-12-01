@@ -1,4 +1,4 @@
-name: Build hs8145x6-upx
+name: Build hs8145x6
 
 on:
   push:
@@ -36,27 +36,20 @@ jobs:
           go-version: ${{ env.GO_VERSION }}
           cache: false
 
-      - name: Install UPX
-        run: sudo apt update && sudo apt install -y upx
-
       - name: Go mod tidy
         run: go mod tidy
 
-      - name: Compile three variants
+      - name: Compile three variants softfloat
         run: |
-          # 版本1：原始，带调试信息
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 \
+          # 版本1：完整带调试，softfloat
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7,softfloat \
           go build -o ${{ env.BIN_NAME }}-full ./cmd/iptv
           echo "full: $(du -h ${{ env.BIN_NAME }}-full)"
 
-          # 版本2：剥离符号 -s -w
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 \
+          # 版本2：剥离符号 softfloat
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7,softfloat \
           go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}-stripped ./cmd/iptv
           echo "stripped: $(du -h ${{ env.BIN_NAME }}-stripped)"
-
-          # 版本3：剥离后再 upx 压缩
-          upx --best -o ${{ env.BIN_NAME }}-upx ${{ env.BIN_NAME }}-stripped
-          echo "upx: $(du -h ${{ env.BIN_NAME }}-upx)"
 
       - name: Determine tag
         id: gettag
@@ -87,5 +80,4 @@ jobs:
           files: |
             hs8145x6-full
             hs8145x6-stripped
-            hs8145x6-upx
           fail_on_unmatched_files: true
