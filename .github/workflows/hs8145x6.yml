@@ -39,11 +39,15 @@ jobs:
       - name: Go mod tidy
         run: go mod tidy
 
-      - name: Compile binary for HS8145X6 (ARMv7 A9)
+      - name: Compile GOARM=5
         run: |
-          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=7 \
-          go build -ldflags "-s -w" -o ${{ env.BIN_NAME }} ./cmd/iptv
-          ls -l
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 \
+          go build -o ${{ env.BIN_NAME }}-go5-full ./cmd/iptv
+          echo "go5-full: $(du -h ${{ env.BIN_NAME }}-go5-full)"
+
+          CGO_ENABLED=0 GOOS=linux GOARCH=arm GOARM=5 \
+          go build -ldflags "-s -w" -o ${{ env.BIN_NAME }}-go5 ./cmd/iptv
+          echo "go5-stripped: $(du -h ${{ env.BIN_NAME }}-go5)"
 
       - name: Determine tag
         id: gettag
@@ -71,5 +75,7 @@ jobs:
           generate_release_notes: true
           draft: false
           prerelease: false
-          files: hs8145x6
+          files: |
+            hs8145x6-go5-full
+            hs8145x6-go5
           fail_on_unmatched_files: true
