@@ -1,4 +1,4 @@
-name: Build main
+name: Build stripped
 
 on:
   push:
@@ -16,7 +16,7 @@ permissions:
 
 env:
   GO_VERSION: "1.23"
-  BIN_NAME: "hs8145x6"
+  BIN_NAME: "iptvtool"
 
 jobs:
   build-release:
@@ -102,12 +102,12 @@ jobs:
           draft: false
           prerelease: false
           files: |
-            hs8145x6-linux-armv5-full
-            hs8145x6-linux-armv5
-            hs8145x6-linux-armv7-full
-            hs8145x6-linux-armv7
-            hs8145x6-linux-arm64-full
-            hs8145x6-linux-arm64
-            hs8145x6-linux-x86_64-full
-            hs8145x6-linux-x86_64
+            iptvtool-linux-armv5-full
+            iptvtool-linux-armv5
+            iptvtool-linux-armv7-full
+            iptvtool-linux-armv7
+            iptvtool-linux-arm64-full
+            iptvtool-linux-arm64
+            iptvtool-linux-x86_64-full
+            iptvtool-linux-x86_64
           fail_on_unmatched_files: true
